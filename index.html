@@ -56,6 +56,29 @@
       overflow: hidden;
       position: relative;
     }
+    body.playing {
+      justify-content: center;
+      align-items: center;
+      overflow: hidden;
+    }
+    body.playing #title-wrap,
+    body.playing #scoreboard,
+    body.playing #bottom-btns,
+    body.playing .pixel-deco {
+      display: none;
+    }
+    body.playing .crt-frame {
+      position: fixed;
+      inset: 0;
+      padding: 0;
+      border-radius: 0;
+      box-shadow: none;
+      background: #0f0f1a;
+      overflow: hidden;
+    }
+    body.playing .crt-frame::before {
+      display: none;
+    }
     body.booting #overlay { opacity: 0; }
     body::before {
       content: '';
@@ -112,6 +135,8 @@
       border-radius: 16px; padding: 12px 32px; min-width: 100px; position: relative;
       box-shadow: 0 8px 32px rgba(0,0,0,0.4), inset 0 2px 0 rgba(255,255,255,0.1);
     }
+    .score-block.online-you .score-box { border-bottom: 3px solid #00ff99; }
+    .score-block.online-opp .score-box { border-bottom: 3px solid #ff3a3a; }
     .score-box::before {
       content: ''; position: absolute; inset: -3px;
       background: linear-gradient(135deg, var(--card-green), var(--card-blue));
@@ -124,10 +149,30 @@
     }
     .score.pop { transform: scale(1.4); color: var(--card-yellow); text-shadow: 0 0 40px var(--card-yellow); }
     .player-label { font-family: 'VT323', monospace; font-size: 1rem; letter-spacing: 0.15em; color: var(--card-green); margin-top: 10px; text-transform: uppercase; }
-    #canvas-wrap { position: relative; z-index: 10; }
+    .score-block.online-you .player-label { color: #00ff99; }
+    .score-block.online-opp .player-label { color: #ff3a3a; }
+    #canvas-wrap {
+      position: relative;
+      z-index: 10;
+      width: 700px;
+      height: 560px;
+      transform-origin: top center;
+    }
+    body.playing #canvas-wrap {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 700px;
+      height: 560px;
+      transform-origin: center center;
+    }
     .crt-frame {
       position: relative; padding: 8px; background: var(--dark); border-radius: 20px;
       box-shadow: 0 20px 60px rgba(0,0,0,0.5), inset 0 2px 0 rgba(255,255,255,0.1);
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      overflow: visible;
     }
     .crt-frame::before {
       content: ''; position: absolute; inset: -4px;
@@ -135,7 +180,8 @@
       border-radius: 24px; z-index: -1;
     }
     .corner-tr, .corner-bl { display: none; }
-    canvas { display: block; background: #0a0a15; touch-action: none; max-width: 100%; border-radius: 12px; }
+    body.playing canvas { border-radius: 0; }
+    canvas { display: block; width: 700px; height: 560px; background: #0a0a15; touch-action: none; max-width: none; border-radius: 12px; }
     #overlay {
       position: absolute; inset: 0; display: flex; flex-direction: column;
       align-items: center; justify-content: center;
@@ -280,10 +326,19 @@
     #code-input::-webkit-outer-spin-button, #code-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
     #bottom-btns { display: flex; gap: 16px; margin-top: 16px; z-index: 10; position: relative; }
     #ping-display { font-family: 'VT323', monospace; font-size: 1.1rem; color: #555; letter-spacing: 0.12em; margin-top: 8px; text-align: center; min-height: 20px; z-index: 10; position: relative; }
-    #online-status { font-family: 'VT323', monospace; font-size: 1.4rem; letter-spacing: 0.1em; text-align: center; }
+    #online-status { font-family: 'VT323', monospace; font-size: 1.4rem; letter-spacing: 0.1em; text-align: center; display: inline-flex; align-items: center; gap: 12px; }
     #online-status.ok  { color: var(--card-green); }
+    #online-status.ok::before { content: '✓'; display: inline-block; font-weight: bold; font-size: 1.2em; animation: checkPulse 0.5s cubic-bezier(0.68, -0.55, 0.265, 1.55) forwards; }
+    @keyframes checkPulse { 0% { transform: scale(0) rotate(-180deg); opacity: 0; } 100% { transform: scale(1) rotate(0deg); opacity: 1; } }
     #online-status.err { color: #ff4757; }
-    #online-status.warn{ color: var(--card-yellow); }
+    #online-status.err::before { content: '✕'; display: inline-block; font-weight: bold; font-size: 1.2em; animation: errorShake 0.5s cubic-bezier(0.36, 0, 0.66, -0.56) forwards; }
+    @keyframes errorShake { 0%, 100% { transform: scale(1) rotate(0deg); } 25% { transform: scale(1.1) rotate(-5deg); } 75% { transform: scale(1.1) rotate(5deg); } }
+    #online-status.warn { color: var(--card-yellow); }
+    #online-status.warn::before { content: ''; display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--card-yellow); animation: spinnerDots 1.4s ease-in-out infinite; box-shadow: 0 0 8px rgba(255,230,109,0.6); }
+    @keyframes spinnerDots { 0% { box-shadow: 0 0 8px rgba(255,230,109,0.6), 0 0 0 2px rgba(255,230,109,0.3); transform: scale(1); } 50% { box-shadow: 0 0 12px rgba(255,230,109,0.8), 0 0 0 4px rgba(255,230,109,0.2); transform: scale(1.2); } 100% { box-shadow: 0 0 8px rgba(255,230,109,0.6), 0 0 0 2px rgba(255,230,109,0.3); transform: scale(1); } }
+    #online-status.warn-spinner { color: var(--card-yellow); }
+    #online-status.warn-spinner::before { content: ''; display: inline-block; width: 12px; height: 12px; border: 2px solid transparent; border-top-color: var(--card-yellow); border-right-color: var(--card-yellow); border-radius: 50%; animation: spinnerRotate 0.8s linear infinite; }
+    @keyframes spinnerRotate { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
     .pixel-deco { position: fixed; font-family: 'Orbitron', sans-serif; font-size: 0.6rem; color: #222; pointer-events: none; z-index: 1; user-select: none; }
     #deco-tl { top: 20px; left: 20px; }
     #deco-tr { top: 20px; right: 20px; }
@@ -315,11 +370,11 @@
   <div class="pixel-deco" id="deco-br">paddlenet.app</div>
   <div id="title-wrap"><div id="title">Paddle<span class="title-net">Net</span></div></div>
   <div id="scoreboard">
-    <div class="score-block">
+    <div class="score-block" id="sb-left">
       <div class="score-box"><span class="score" id="sL">0</span></div>
       <div class="player-label" id="lbL">PLAYER 1</div>
     </div>
-    <div class="score-block">
+    <div class="score-block" id="sb-right">
       <div class="score-box"><span class="score" id="sR" style="color:var(--neon-r);text-shadow:0 0 10px #ff3a3a">0</span></div>
       <div class="player-label" id="lbR" style="color:#ff3a3a80">PLAYER 2</div>
     </div>
@@ -380,6 +435,16 @@
     const pauseBtn=document.getElementById('pause-btn'),menuBtn=document.getElementById('menu-btn'),exitBtn=document.getElementById('exit-btn');
     const sLEl=document.getElementById('sL'),sREl=document.getElementById('sR');
     const lbL=document.getElementById('lbL'),lbR=document.getElementById('lbR');
+    const sbLeft=document.getElementById('sb-left'),sbRight=document.getElementById('sb-right');
+
+    function setOnlineScoreboardUI(active){
+      sbLeft.classList.toggle('online-you', active);
+      sbRight.classList.toggle('online-opp', active);
+      if(active){
+        lbL.textContent='▼ YOU';
+        lbR.textContent='▲ OPP';
+      }
+    }
 
     const AC=new(window.AudioContext||window.webkitAudioContext)();
     function mkRev(){const n=AC.sampleRate*.3,b=AC.createBuffer(2,n,AC.sampleRate);for(let c=0;c<2;c++){const d=b.getChannelData(c);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,2);}const v=AC.createConvolver();v.buffer=b;return v;}
@@ -474,6 +539,8 @@
 
     function showResult(title,sub,btnTxt,cb){
       running=false;
+      document.body.classList.remove('playing');
+      updateCanvasScale();
       ovTitle.style.display='';ovTitle.textContent=title;
       ovSub.style.display='';ovSub.innerHTML=sub;
       modeBtns.style.display='none';ctrlArea.innerHTML='';retryArea.innerHTML='';
@@ -489,9 +556,12 @@
 
     function showMenu(){
       running=false;paused=false;mode=null;onlinePaused=false;
+      document.body.classList.remove('playing');
+      updateCanvasScale();
       clearInterval(cdTimer);cdTimer=null;countdown=0;
       if(conn){try{conn.close();}catch(e){}conn=null;}
       if(peer){try{peer.destroy();}catch(e){}peer=null;}
+      setOnlineScoreboardUI(false);
       pingDisplay.textContent='';
       pauseBtn.classList.add('hidden');menuBtn.classList.add('hidden');exitBtn.classList.add('hidden');
       pauseBtn.textContent='⏸ PAUSE';
@@ -504,7 +574,11 @@
       lbL.style.color='';lbR.style.color='';
     }
 
-    function setOnlineStatus(msg,cls){ovSub.innerHTML='<span id="online-status" class="'+cls+'">'+msg+'</span>';}
+    function setOnlineStatus(msg,cls){
+      // Remove emoji prefixes since CSS will provide animated indicators
+      msg = msg.replace(/^[⏳✓🎮❌]/g,'').trim();
+      ovSub.innerHTML='<span id="online-status" class="'+cls+'">'+msg+'</span>';
+    }
 
     function onlineErrorText(type){
       if(type==='peer-unavailable')return 'Room not found. Check the code.';
@@ -514,7 +588,7 @@
     }
 
     function startOnline(){
-      mode='online';lbL.textContent='YOU';lbR.textContent='OPPONENT';
+      mode='online';setOnlineScoreboardUI(true);
       sL=0;sR=0;sLEl.textContent='0';sREl.textContent='0';
       modeBtns.style.display='none';ctrlArea.innerHTML='';retryArea.innerHTML='';
       pauseBtn.classList.remove('hidden');menuBtn.classList.remove('hidden');exitBtn.classList.remove('hidden');
@@ -559,7 +633,7 @@
     }
 
     function onlineHost(){
-      isHost=true;lbL.textContent='YOU (HOST)';lbR.textContent='OPPONENT';
+      isHost=true;setOnlineScoreboardUI(true);
       const code=Math.floor(1000+Math.random()*9000).toString();
       retryArea.innerHTML=`
         <div style="font-family:'VT323',monospace;font-size:0.9rem;color:#555;letter-spacing:0.1em;text-align:center">SHARE THIS CODE WITH YOUR FRIEND</div>
@@ -587,7 +661,7 @@
     }
 
     function onlineJoin(){
-      isHost=false;lbL.textContent='YOU (GUEST)';lbR.textContent='OPPONENT';
+      isHost=false;setOnlineScoreboardUI(true);
       retryArea.innerHTML=`
         <div style="font-family:'VT323',monospace;font-size:0.9rem;color:#555;letter-spacing:0.1em;text-align:center">ENTER YOUR FRIEND'S 4-DIGIT CODE</div>
         <input id="code-input" type="number" min="1000" max="9999" placeholder="1234"/>
@@ -605,6 +679,8 @@
           if(!conn){setOnlineStatus('❌ COULD NOT REACH ROOM. CHECK THE CODE!','err');return;}
           conn.on('open',()=>{
             mode='online';onlineSetupConn();setOnlineStatus('🎮 CONNECTED! STARTING...','ok');
+            document.body.classList.add('playing');
+            updateCanvasScale();
             onlineMyPad={x:0,y:H-6-PPH,w:W,h:PPH,ax:W/2};
             onlineOpPad={x:0,y:6,w:W,h:PPH,ax:W/2};
             ball={x:W/2,y:H/2,vx:0,vy:0,size:BS,trail:[]};
@@ -636,6 +712,8 @@
       conn.on('data',onlineData);
       conn.on('close',()=>{
         running=false;
+        document.body.classList.remove('playing');
+        updateCanvasScale();
         document.getElementById('overlay').classList.remove('hidden');
         ovTitle.style.display='';ovTitle.textContent='😢 DISCONNECTED';
         ovSub.innerHTML='<span style="color:#ff3a3a">OPPONENT LEFT THE GAME.</span>';
@@ -685,6 +763,8 @@
     }
 
     function onlineStartGame(){
+      document.body.classList.add('playing');
+      updateCanvasScale();
       sL=0;sR=0;sLEl.textContent=0;sREl.textContent=0;
       onlineMyPad={x:0,y:H-6-PPH,w:W,h:PPH,ax:W/2};
       onlineOpPad={x:0,y:6,w:W,h:PPH,ax:W/2};
@@ -745,6 +825,8 @@
 
     function onlineShowResult(msg){
       running=false;sWin();
+      document.body.classList.remove('playing');
+      updateCanvasScale();
       document.getElementById('overlay').classList.remove('hidden');
       ovTitle.style.display='';ovTitle.textContent=msg;
       ovSub.style.display='';ovSub.innerHTML='<span style="color:#00ff99">SCORE: '+sL+' — '+sR+'</span>';
@@ -796,7 +878,7 @@
       retryArea.innerHTML='';
       const b=document.createElement('button');b.className='mbtn';b.style.width='180px';b.style.minHeight='60px';
       b.innerHTML=`<div class="mbtn-label">${label}</div>`;
-      b.onclick=()=>{hideOverlay();pauseBtn.classList.remove('hidden');menuBtn.classList.remove('hidden');exitBtn.classList.remove('hidden');startCd(cb);};
+      b.onclick=()=>{document.body.classList.add('playing');hideOverlay();pauseBtn.classList.remove('hidden');menuBtn.classList.remove('hidden');exitBtn.classList.remove('hidden');updateCanvasScale();startCd(cb);};
       retryArea.appendChild(b);
       const m=document.createElement('button');m.className='mbtn';m.style.width='180px';m.style.minHeight='60px';
       m.style.background=menuColor||'linear-gradient(135deg,#ff69b4 0%,#ff85c1 100%)';
@@ -1228,8 +1310,111 @@
     const pauseResumeBtnRect={x:W/2-120,y:H/2+30,w:110,h:44};
     let pauseHover=null;
 
-    function loop(){update();draw();}
+    const canvasWrap=document.getElementById('canvas-wrap');
+    function updateCanvasScale(){
+      const scaleVal=Math.min(1,(window.innerHeight-220)/560,(window.innerWidth-40)/700);
+      const playScaleVal=Math.min((window.innerHeight-16)/560,(window.innerWidth-16)/700);
+      canvasWrap.style.transform=document.body.classList.contains('playing')
+        ? `translate(-50%, -50%) scale(${playScaleVal})`
+        : `scale(${scaleVal})`;
+    }
+
+    // Animated Favicon
+    let faviconCanvas,faviconCtx;
+    let faviconBall={x:16,y:16,vx:2,vy:1.5,size:2.5};
+    const FAVICON_SIZE=32;
+    const FAVICON_BG='#0f0f1a';
+    const FAVICON_PADDLE_Y=FAVICON_SIZE-4;
+    const FAVICON_PADDLE_H=2;
+    const FAVICON_PADDLE_W=10;
+
+    function initFavicon(){
+      faviconCanvas=document.createElement('canvas');
+      faviconCanvas.width=FAVICON_SIZE;
+      faviconCanvas.height=FAVICON_SIZE;
+      faviconCtx=faviconCanvas.getContext('2d');
+    }
+
+    function updateFavicon(){
+      if(!faviconCanvas||!faviconCtx)return;
+      // Update ball position
+      faviconBall.x+=faviconBall.vx;
+      faviconBall.y+=faviconBall.vy;
+
+      // Bounce off walls
+      if(faviconBall.x-faviconBall.size/2<=0||faviconBall.x+faviconBall.size/2>=FAVICON_SIZE)
+        faviconBall.vx*=-1;
+      if(faviconBall.y-faviconBall.size/2<=0)
+        faviconBall.vy*=-1;
+
+      // Bounce off paddle
+      const paddleX=16;
+      if(faviconBall.y+faviconBall.size/2>=FAVICON_PADDLE_Y&&
+         faviconBall.y-faviconBall.size/2<=FAVICON_PADDLE_Y+FAVICON_PADDLE_H&&
+         faviconBall.x>=paddleX-FAVICON_PADDLE_W/2&&
+         faviconBall.x<=paddleX+FAVICON_PADDLE_W/2){
+        faviconBall.vy=-Math.abs(faviconBall.vy);
+        faviconBall.y=FAVICON_PADDLE_Y-faviconBall.size/2-1;
+      }
+
+      // Reset if ball falls off bottom
+      if(faviconBall.y-faviconBall.size/2>FAVICON_SIZE){
+        faviconBall.x=16;faviconBall.y=16;
+        faviconBall.vx=(Math.random()-0.5)*3;faviconBall.vy=1.5;
+      }
+
+      // Draw favicon
+      faviconCtx.fillStyle=FAVICON_BG;
+      faviconCtx.fillRect(0,0,FAVICON_SIZE,FAVICON_SIZE);
+
+      // Draw paddle
+      faviconCtx.fillStyle='#ffffff';
+      faviconCtx.fillRect(paddleX-FAVICON_PADDLE_W/2,FAVICON_PADDLE_Y,FAVICON_PADDLE_W,FAVICON_PADDLE_H);
+
+      // Draw ball
+      faviconCtx.fillStyle='#ffffff';
+      faviconCtx.beginPath();
+      faviconCtx.arc(faviconBall.x,faviconBall.y,faviconBall.size/2,0,Math.PI*2);
+      faviconCtx.fill();
+
+      // Add glow
+      faviconCtx.strokeStyle='rgba(0,255,153,0.5)';
+      faviconCtx.lineWidth=0.5;
+      faviconCtx.beginPath();
+      faviconCtx.arc(faviconBall.x,faviconBall.y,faviconBall.size/2+1,0,Math.PI*2);
+      faviconCtx.stroke();
+
+      // Update favicon link
+      const link=document.querySelector('link[rel="icon"]');
+      if(link){
+        link.href=faviconCanvas.toDataURL('image/png');
+        link.type='image/png';
+      }
+    }
+
+    function updatePageTitle(){
+      let newTitle='PaddleNet';
+      if(!mode){
+        newTitle='PaddleNet — Free Multiplayer Arcade';
+      }else if(running||countdown>0||paused){
+        if(mode==='breakout'){
+          newTitle=`PaddleNet — ${sL} pts`;
+        }else if(mode==='ai'){
+          newTitle=`PaddleNet — ${sR}:${sL}`;
+        }else if(mode==='multi'){
+          newTitle=`PaddleNet — ${sL}:${sR}`;
+        }else if(mode==='online'){
+          newTitle=`PaddleNet — ${sL}:${sR}`;
+        }
+      }
+      if(newTitle!==document.title){
+        document.title=newTitle;
+      }
+    }
+
+    function loop(){update();draw();updatePageTitle();}
     setInterval(loop,16);
+    setInterval(updateFavicon,100);
 
     function togglePause(){
       if(!mode)return;
@@ -1311,6 +1496,9 @@
       },1500);
     }
 
+    updateCanvasScale();
+    window.addEventListener('resize',updateCanvasScale);
+    initFavicon();
     initPads();initBall();loop();runSplash();
   </script>
 </body>
