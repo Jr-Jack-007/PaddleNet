@@ -1477,9 +1477,15 @@
       e.preventDefault();const rect=canvas.getBoundingClientRect();
       for(const t of e.changedTouches){
         const tx=(t.clientX-rect.left)*(W/rect.width);
+        const ty=(t.clientY-rect.top)*(H/rect.height);
         if(mode==='breakout'){if(!lp.frozen)lp.x=Math.max(0,Math.min(W-lp.w,tx-lp.w/2));}
         else if(mode==='online'){onlineMyPad.ax=Math.max(ZONE,Math.min(W-ZONE,tx));onlineSend({t:'p',ax:onlineMyPad.ax});}
         else if(mode==='ai'){if(!rp.frozen)rp.ax=Math.max(ZONE,Math.min(W-ZONE,tx));}
+        else if(mode==='multi'){
+          // On mobile, allow touch control for both paddles: touch top half -> top paddle, bottom half -> bottom paddle
+          if(ty < H/2){ if(!lp.frozen) lp.ax = Math.max(ZONE, Math.min(W-ZONE, tx)); }
+          else { if(!rp.frozen) rp.ax = Math.max(ZONE, Math.min(W-ZONE, tx)); }
+        }
       }
     },{passive:false});
     canvas.addEventListener('touchend',e=>{},{passive:false});
