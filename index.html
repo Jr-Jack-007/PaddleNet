@@ -1447,21 +1447,42 @@
     });
     document.addEventListener('keyup',e=>{if(e.target.tagName!=='INPUT')keys[e.key]=false;});
 
-    canvas.addEventListener('mousemove',e=>{
+    function getCanvasPoint(clientX,clientY){
       const rect=canvas.getBoundingClientRect();
-      const cx=(e.clientX-rect.left)*(W/rect.width),cy=(e.clientY-rect.top)*(H/rect.height);
+      return {
+        x:(clientX-rect.left)*(W/rect.width),
+        y:(clientY-rect.top)*(H/rect.height),
+      };
+    }
+
+    function handleCanvasMotion(clientX,clientY){
+      const {x,y}=getCanvasPoint(clientX,clientY);
       if(paused){
-        const overResume=cx>pauseResumeBtnRect.x&&cx<pauseResumeBtnRect.x+pauseResumeBtnRect.w&&cy>pauseResumeBtnRect.y&&cy<pauseResumeBtnRect.y+pauseResumeBtnRect.h;
-        const overMenu=cx>pauseMenuBtnRect.x&&cx<pauseMenuBtnRect.x+pauseMenuBtnRect.w&&cy>pauseMenuBtnRect.y&&cy<pauseMenuBtnRect.y+pauseMenuBtnRect.h;
-        pauseHover=overResume?'resume':overMenu?'menu':null;canvas.style.cursor=(overResume||overMenu)?'pointer':'default';return;
+        const overResume=x>pauseResumeBtnRect.x&&x<pauseResumeBtnRect.x+pauseResumeBtnRect.w&&y>pauseResumeBtnRect.y&&y<pauseResumeBtnRect.y+pauseResumeBtnRect.h;
+        const overMenu=x>pauseMenuBtnRect.x&&x<pauseMenuBtnRect.x+pauseMenuBtnRect.w&&y>pauseMenuBtnRect.y&&y<pauseMenuBtnRect.y+pauseMenuBtnRect.h;
+        pauseHover=overResume?'resume':overMenu?'menu':null;
+        canvas.style.cursor=(overResume||overMenu)?'pointer':'default';
+        return;
       }
-      pauseHover=null;canvas.style.cursor='default';
-      if(mode==='multi')return;
+      pauseHover=null;
+      canvas.style.cursor='default';
+      if(mode==='multi'){
+        if(!running&&countdown===0)return;
+        if(y<H/2){
+          if(!lp.frozen)lp.ax=Math.max(ZONE,Math.min(W-ZONE,x));
+        }else{
+          if(!rp.frozen)rp.ax=Math.max(ZONE,Math.min(W-ZONE,x));
+        }
+        return;
+      }
       if(!running&&countdown===0)return;
-      const mouseX=(e.clientX-rect.left)*(W/rect.width);
-      if(mode==='breakout'){lp.x=Math.max(0,Math.min(W-lp.w,mouseX-lp.w/2));}
-      else if(mode==='online'){onlineMyPad.ax=Math.max(ZONE,Math.min(W-ZONE,mouseX));onlineSend({t:'p',ax:onlineMyPad.ax});}
-      else if(mode==='ai'){if(!rp.frozen)rp.ax=Math.max(ZONE,Math.min(W-ZONE,mouseX));}
+      if(mode==='breakout'){lp.x=Math.max(0,Math.min(W-lp.w,x-lp.w/2));}
+      else if(mode==='online'){onlineMyPad.ax=Math.max(ZONE,Math.min(W-ZONE,x));onlineSend({t:'p',ax:onlineMyPad.ax});}
+      else if(mode==='ai'){if(!rp.frozen)rp.ax=Math.max(ZONE,Math.min(W-ZONE,x));}
+    }
+
+    canvas.addEventListener('mousemove',e=>{
+      handleCanvasMotion(e.clientX,e.clientY);
     });
 
     canvas.addEventListener('click',e=>{
@@ -1472,22 +1493,20 @@
       if(cx>pauseMenuBtnRect.x&&cx<pauseMenuBtnRect.x+pauseMenuBtnRect.w&&cy>pauseMenuBtnRect.y&&cy<pauseMenuBtnRect.y+pauseMenuBtnRect.h)showMenu();
     });
 
+    canvas.addEventListener('touchstart',e=>{
+      const ov=document.getElementById('overlay');if(!ov.classList.contains('hidden')){return;}
+      e.preventDefault();
+      for(const t of e.changedTouches){handleCanvasMotion(t.clientX,t.clientY);}
+    },{passive:false});
     canvas.addEventListener('touchmove',e=>{
       const ov=document.getElementById('overlay');if(!ov.classList.contains('hidden')){return;}
-      e.preventDefault();const rect=canvas.getBoundingClientRect();
-      for(const t of e.changedTouches){
-        const tx=(t.clientX-rect.left)*(W/rect.width);
-        const ty=(t.clientY-rect.top)*(H/rect.height);
-        if(mode==='breakout'){if(!lp.frozen)lp.x=Math.max(0,Math.min(W-lp.w,tx-lp.w/2));}
-        else if(mode==='online'){onlineMyPad.ax=Math.max(ZONE,Math.min(W-ZONE,tx));onlineSend({t:'p',ax:onlineMyPad.ax});}
-        else if(mode==='ai'){if(!rp.frozen)rp.ax=Math.max(ZONE,Math.min(W-ZONE,tx));}
-        else if(mode==='multi'){
-          // On mobile, allow touch control for both paddles: touch top half -> top paddle, bottom half -> bottom paddle
-          if(ty < H/2){ if(!lp.frozen) lp.ax = Math.max(ZONE, Math.min(W-ZONE, tx)); }
-          else { if(!rp.frozen) rp.ax = Math.max(ZONE, Math.min(W-ZONE, tx)); }
-        }
-      }
+      e.preventDefault();
+      for(const t of e.changedTouches){handleCanvasMotion(t.clientX,t.clientY);}
     },{passive:false});
+    canvas.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse'){handleCanvasMotion(e.clientX,e.clientY);try{canvas.setPointerCapture(e.pointerId);}catch(err){}}});
+    canvas.addEventListener('pointermove',e=>{if(e.pointerType!=='mouse'){handleCanvasMotion(e.clientX,e.clientY);}});
+    canvas.addEventListener('pointerup',e=>{if(e.pointerType!=='mouse'){try{canvas.releasePointerCapture(e.pointerId);}catch(err){}}});
+    canvas.addEventListener('pointercancel',e=>{if(e.pointerType!=='mouse'){try{canvas.releasePointerCapture(e.pointerId);}catch(err){}}});
     canvas.addEventListener('touchend',e=>{},{passive:false});
 
     function runSplash(){
